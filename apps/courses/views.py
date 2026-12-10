@@ -89,10 +89,28 @@ def course_list(request):
     return render(request, 'courses/course_list.html', context)
 
 
+def _get_instructor_card(course):
+    """
+    Informations publiques du formateur, ou None si la section doit être masquée
+    (aucun formateur, ou formateur sans nom : l'identifiant de connexion n'est jamais exposé).
+    Le profil est facultatif : certains comptes anciens n'en ont pas.
+    """
+    instructor = course.instructor
+    name = instructor.get_full_name().strip() if instructor else ''
+    if not name:
+        return None
+    profile = getattr(instructor, 'profile', None)
+    return {
+        'name': name,
+        'photo_url': profile.avatar.url if profile and profile.avatar else '',
+        'bio': profile.bio.strip() if profile else '',
+    }
+
+
 def course_detail(request, slug):
     """Présentation détaillée d'une formation, objectifs, modules et accès."""
     course = get_object_or_404(
-        Course.objects.select_related('category', 'instructor', 'published_revision'),
+        Course.objects.select_related('category', 'instructor__profile', 'published_revision'),
         slug=slug
     )
 
@@ -112,6 +130,7 @@ def course_detail(request, slug):
         'content': content,
         'is_working_copy_preview': content is not None and content.is_preview,
         'user_enrollment': user_enrollment,
+        'instructor_card': _get_instructor_card(course),
         'total_lessons': content.total_lessons if content is not None else 0,
         'total_duration': content.total_duration_minutes if content is not None else 0,
         'objectives_list': course.get_objectives_list(),

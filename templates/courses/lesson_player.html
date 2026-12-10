@@ -184,7 +184,7 @@
                     allowfullscreen></iframe>
                 {% else %}
                 <video controls controlsList="nodownload" preload="metadata"
-                    poster="{{ course.cover_image.url|default:'' }}">
+                    {% if course.cover_image %}poster="{{ course.cover_image.url }}"{% endif %}>
                     <source src="{{ lesson.video_url }}" type="video/mp4">
                     Votre navigateur ne supporte pas la lecture de cette vidéo.
                 </video>
@@ -255,7 +255,7 @@
                     <div class="d-flex align-items-center gap-3">
                         <i class="fas fa-file-pdf fa-2x text-danger"></i>
                         <div>
-                            <h5 class="fw-bold mb-0 text-dark">{{ lesson.attachment_name|default:lesson.attachment_file.name|default:"Support de cours téléchargeable" }}</h5>
+                            <h5 class="fw-bold mb-0 text-dark">{{ lesson.attachment_name|default:"Support de cours téléchargeable" }}</h5>
                             <span class="text-muted small">Document réservé aux apprenants</span>
                         </div>
                     </div>
@@ -399,7 +399,9 @@
                                 <div class="flex-grow-1 text-truncate">
                                     {{ m_lesson.title }}
                                 </div>
+                                {% if m_lesson.duration_minutes %}
                                 <span class="small text-muted">{{ m_lesson.duration_minutes }}m</span>
+                                {% endif %}
                             </a>
                             {% endif %}
                             {% endfor %}

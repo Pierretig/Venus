@@ -109,7 +109,7 @@
         {% endblock navbar %}
 
             <main class="{% block main_class %}main-content py-4{% endblock main_class %}">
-                {% include 'includes/messages.html' %}
+                {% block messages %}{% include 'includes/messages.html' %}{% endblock messages %}
                     <div
                         class="{% block main_container_class %}container-fluid px-3{% endblock main_container_class %}">
                         {% block content %}{% endblock %}

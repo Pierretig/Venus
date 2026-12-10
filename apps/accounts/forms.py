@@ -33,6 +33,7 @@ class RegisterForm(UserCreationForm):
         max_length=150,
         required=True,
         widget=forms.TextInput(attrs={
+            'autofocus': True,
             'placeholder': 'Votre prénom',
             'class': 'form-control',
             'autocomplete': 'given-name',
@@ -117,6 +118,17 @@ class RegisterForm(UserCreationForm):
         ]
         self.fields = {k: self.fields[k] for k in desired_order if k in self.fields}
 
+        # Présentation uniquement : les règles de validation de Django sont inchangées.
+        username = self.fields['username']
+        username.widget.attrs.pop('autofocus', None)
+        username.widget.attrs['class'] = 'form-control'
+        username.help_text = "Lettres, chiffres et caractères @ . + - _ uniquement, sans espace."
+        username.error_messages['required'] = "Veuillez choisir un nom d'utilisateur."
+        self.fields['password1'].error_messages['required'] = "Veuillez choisir un mot de passe."
+        self.fields['password2'].error_messages['required'] = "Veuillez confirmer votre mot de passe."
+        for name in ('password1', 'password2'):
+            self.fields[name].widget.attrs['class'] = 'form-control'
+
     def clean_email(self):
         email = self.cleaned_data.get('email', '').strip().lower()
         if not email:
@@ -163,14 +175,25 @@ class EmailOrUsernameAuthForm(AuthenticationForm):
     - Rétrocompatible : les anciens utilisateurs sans email peuvent toujours se connecter via username
     """
     username = forms.CharField(
-        label="Nom d'utilisateur ou adresse e-mail",
+        label="Adresse e-mail ou nom d'utilisateur",
         widget=forms.TextInput(attrs={
             'autofocus': True,
-            'placeholder': "Nom d'utilisateur ou e-mail",
             'class': 'form-control',
             'autocomplete': 'username',
+            'autocapitalize': 'none',
         }),
+        error_messages={'required': "Veuillez saisir votre adresse e-mail ou votre nom d'utilisateur."},
     )
+
+    error_messages = {
+        **AuthenticationForm.error_messages,
+        'invalid_login': "Identifiant ou mot de passe incorrect. Vérifiez votre saisie et réessayez.",
+    }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['password'].widget.attrs['class'] = 'form-control'
+        self.fields['password'].error_messages['required'] = "Veuillez saisir votre mot de passe."
 
     def clean(self):
         username_or_email = self.cleaned_data.get('username', '').strip()

@@ -11,6 +11,8 @@ from django.core.mail import send_mail
 from django.template.loader import render_to_string
 from django.db.models import Sum, Count
 from django.utils import timezone
+from django.utils.decorators import method_decorator
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.db.models.functions import TruncDay
 from datetime import timedelta
 
@@ -37,7 +39,7 @@ class CustomPasswordResetView(auth_views.PasswordResetView):
     subject_template_name = 'emails/password_reset_subject.txt'
     success_url = reverse_lazy('accounts:password_reset_done')
 
-    @ratelimit(rate='5/m', key='ip', block=True, redirect_url='accounts:password_reset', error_message="Trop de tentatives de réinitialisation. Veuillez patienter avant de réessayer.")
+    @method_decorator(ratelimit(rate='5/m', key='ip', block=True, redirect_url='accounts:password_reset', error_message="Trop de tentatives de réinitialisation. Veuillez patienter avant de réessayer."))
     def dispatch(self, *args, **kwargs):
         return super().dispatch(*args, **kwargs)
 
@@ -122,7 +124,7 @@ def register(request):
             login(request, user)
             messages.success(request, f"Bienvenue {user.username} ! Votre compte a été créé.")
             return redirect('accounts:client_dashboard')
-        messages.error(request, "Erreur lors de l'inscription. Veuillez corriger les champs.")
+        # Les erreurs sont affichées dans le formulaire (accounts/auth_base.html).
     else:
         form = RegisterForm()
     return render(request, 'accounts/register.html', {'form': form})
@@ -136,10 +138,15 @@ def login_view(request):
         if form.is_valid():
             user = form.get_user()
             login(request, user)
-            next_url = request.GET.get('next')
+            next_url = request.GET.get('next', '')
+            # « next » vient de l'URL : n'accepter que les adresses de ce site (anti-hameçonnage).
+            if not url_has_allowed_host_and_scheme(
+                next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+            ):
+                next_url = ''
             messages.success(request, f"Ravi de vous revoir, {user.username} !")
             return redirect(next_url or 'accounts:client_dashboard')
-        messages.error(request, "Identifiants incorrects. Vérifiez votre nom d'utilisateur, e-mail ou mot de passe.")
+        # Les erreurs sont affichées dans le formulaire (accounts/auth_base.html).
     else:
         form = EmailOrUsernameAuthForm(request)
     return render(request, 'accounts/login.html', {'form': form})
