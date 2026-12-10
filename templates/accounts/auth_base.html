@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% load static %}
+{# Mise en page commune à la connexion et à l'inscription. Styles : static/css/auth.css (préfixe .auth-). #}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/auth.css' %}">
+<script defer src="{% static 'js/auth.js' %}"></script>
+{% endblock extra_head %}
+
+{% block navbar %}{% endblock navbar %}
+{% block messages %}{% endblock messages %}
+{% block footer %}{% endblock footer %}
+{% block whatsapp_button %}{% endblock whatsapp_button %}
+{% block terms_consent %}{% endblock terms_consent %}
+{% block main_class %}auth-page{% endblock main_class %}
+{% block main_container_class %}auth-shell{% endblock main_container_class %}
+
+{% block content %}
+<aside class="auth-visual">
+    <a href="{% url 'core:home' %}" class="auth-brand">
+        <img src="{% static 'img/venus-luna3.jpg' %}" alt="" width="72" height="72">
+        <span>Venus Luna</span>
+    </a>
+    <div class="auth-visual-text">
+        <p class="auth-visual-title">{% block visual_title %}{% endblock %}</p>
+        <p class="auth-visual-lead">Livres, cristaux, encens et formations en ligne : tout votre univers Venus Luna dans un seul compte.</p>
+        <ul class="auth-visual-list">
+            <li>Suivez vos commandes</li>
+            <li>Reprenez vos formations là où vous en étiez</li>
+            <li>Gardez vos articles favoris</li>
+        </ul>
+    </div>
+</aside>
+
+<div class="auth-panel">
+    <div class="auth-card {% block card_class %}{% endblock %}">
+        <a href="{% url 'core:home' %}" class="auth-back">
+            <i class="fas fa-arrow-left" aria-hidden="true"></i> Retour à la boutique
+        </a>
+
+        <header class="auth-header">
+            <h1>{% block auth_title %}{% endblock %}</h1>
+            <p>{% block auth_intro %}{% endblock %}</p>
+        </header>
+
+        {% for message in messages %}
+        <div class="auth-alert auth-alert-{{ message.level_tag }}" role="{% if message.level_tag == 'error' %}alert{% else %}status{% endif %}">{{ message }}</div>
+        {% endfor %}
+
+        {% if form.non_field_errors %}
+        <div class="auth-alert auth-alert-error" role="alert">
+            {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+        </div>
+        {% elif form.errors %}
+        <div class="auth-alert auth-alert-error" role="alert">Certains champs sont à corriger. Les détails sont indiqués ci-dessous.</div>
+        {% endif %}
+
+        {% block auth_form %}{% endblock %}
+    </div>
+</div>
+{% endblock content %}

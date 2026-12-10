@@ -3,7 +3,7 @@
 {% load courses_extras %}
 
 {% block title %}{{ course.title }} — Académie Venus Luna{% endblock %}
-{% block meta_description %}{{ course.short_description|default:course.description|truncatewords:25 }}{% endblock %}
+{% block meta_description %}{{ course.short_description|default:course.description|default:course.title|truncatewords:25 }}{% endblock %}
 
 {% block content %}
 <style>
@@ -21,6 +21,14 @@
         color: white;
         margin-bottom: 2.5rem;
         box-shadow: 0 10px 30px rgba(28, 104, 59, 0.15);
+    }
+
+    .instructor-photo {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        object-fit: cover;
+        flex-shrink: 0;
     }
 
     .curriculum-accordion .accordion-item {
@@ -152,26 +160,34 @@
                     <ol class="breadcrumb mb-0">
                         <li class="breadcrumb-item"><a href="{% url 'courses:course_list' %}"
                                 class="text-warning text-decoration-none">Formations</a></li>
-                        <li class="breadcrumb-item active text-light" aria-current="page">{{
-                            course.category.name|default:"Spiritualité" }}</li>
+                        {% if course.category %}
+                        <li class="breadcrumb-item active text-light" aria-current="page">{{ course.category.name }}</li>
+                        {% endif %}
                     </ol>
                 </nav>
 
                 <h1 class="display-6 fw-bold mb-3" style="font-family: 'Playfair Display', serif;">
                     {{ course.title }}
                 </h1>
+                {% if course.short_description or course.description %}
                 <p class="lead text-light opacity-90 mb-4">
                     {{ course.short_description|default:course.description|truncatewords:30 }}
                 </p>
+                {% endif %}
 
                 <div class="d-flex flex-wrap gap-4 text-light small">
+                    {% if course.level %}
                     <div><i class="fas fa-signal text-warning me-2"></i>{{ course.get_level_display }}</div>
-                    <div><i class="far fa-clock text-warning me-2"></i>{{ course.estimated_duration_hours }}h de cours
-                    </div>
-                    <div><i class="fas fa-layer-group text-warning me-2"></i>{{ modules.count }} module{{
-                        modules.count|pluralize }}</div>
-                    <div><i class="fas fa-play-circle text-warning me-2"></i>{{ total_lessons }} leçon{{
-                        total_lessons|pluralize }}</div>
+                    {% endif %}
+                    {% if course.estimated_duration_hours %}
+                    <div><i class="far fa-clock text-warning me-2"></i>{{ course.estimated_duration_hours }}h de cours</div>
+                    {% endif %}
+                    {% if modules %}
+                    <div><i class="fas fa-layer-group text-warning me-2"></i>{{ modules.count }} module{{ modules.count|pluralize }}</div>
+                    {% endif %}
+                    {% if total_lessons %}
+                    <div><i class="fas fa-play-circle text-warning me-2"></i>{{ total_lessons }} leçon{{ total_lessons|pluralize }}</div>
+                    {% endif %}
                     {% if course.certificate_enabled %}
                     <div><i class="fas fa-certificate text-warning me-2"></i>Certificat inclus</div>
                     {% endif %}
@@ -202,6 +218,7 @@
             {% endif %}
 
             <!-- Description Complète -->
+            {% if course.description.strip %}
             <div class="card border-0 rounded-4 shadow-sm p-4 mb-4 bg-white">
                 <h4 class="fw-bold mb-3" style="color: var(--venus-vert); font-family: 'Playfair Display', serif;">
                     <i class="fas fa-align-left me-2 text-warning"></i>Présentation de la formation
@@ -210,6 +227,7 @@
                     {{ course.description|linebreaks }}
                 </div>
             </div>
+            {% endif %}
 
             <!-- Programme détaillé des Modules & Leçons -->
             <div class="card border-0 rounded-4 shadow-sm p-4 mb-4 bg-white">
@@ -217,7 +235,9 @@
                     <h4 class="fw-bold mb-0" style="color: var(--venus-vert); font-family: 'Playfair Display', serif;">
                         <i class="fas fa-list-ol me-2 text-warning"></i>Programme d'apprentissage
                     </h4>
-                    <span class="text-muted small">{{ modules.count }} modules • {{ total_lessons }} leçons</span>
+                    {% if modules %}
+                    <span class="text-muted small">{{ modules.count }} module{{ modules.count|pluralize }} • {{ total_lessons }} leçon{{ total_lessons|pluralize }}</span>
+                    {% endif %}
                 </div>
 
                 {% if modules %}
@@ -258,9 +278,11 @@
 
                                             <div>
                                                 <div class="fw-semibold">{{ lesson.title }}</div>
+                                                {% if lesson.duration_minutes %}
                                                 <div class="text-muted small">
                                                     <i class="far fa-clock me-1"></i>{{ lesson.duration_minutes }} min
                                                 </div>
+                                                {% endif %}
                                             </div>
                                         </div>
 
@@ -309,23 +331,25 @@
             </div>
             {% endif %}
 
-            <!-- Formateur -->
-            {% if course.instructor %}
+            <!-- Formateur : masqué en l'absence de formateur ou de nom (cf. views._get_instructor_card) -->
+            {% if instructor_card %}
             <div class="card border-0 rounded-4 shadow-sm p-4 mb-4 bg-white">
                 <h4 class="fw-bold mb-3" style="color: var(--venus-vert); font-family: 'Playfair Display', serif;">
                     <i class="fas fa-chalkboard-teacher me-2 text-warning"></i>Votre formateur
                 </h4>
                 <div class="d-flex align-items-center gap-3">
-                    <div
-                        style="width: 60px; height: 60px; border-radius: 50%; background: var(--venus-vert-light); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: var(--venus-vert);">
-                        <i class="fas fa-user-circle"></i>
-                    </div>
+                    {% if instructor_card.photo_url %}
+                    <img src="{{ instructor_card.photo_url }}" alt="{{ instructor_card.name }}"
+                        class="instructor-photo" onerror="this.remove()">
+                    {% endif %}
                     <div>
-                        <h5 class="fw-bold mb-0 text-dark">{{
-                            course.instructor.get_full_name|default:course.instructor.username }}</h5>
+                        <h5 class="fw-bold mb-0 text-dark">{{ instructor_card.name }}</h5>
                         <p class="text-muted small mb-0">Enseignant & Praticien Venus Luna</p>
                     </div>
                 </div>
+                {% if instructor_card.bio %}
+                <div class="text-secondary mt-3 mb-0">{{ instructor_card.bio|linebreaks }}</div>
+                {% endif %}
             </div>
             {% endif %}
         </div>
@@ -336,7 +360,7 @@
                 <!-- Visuel de couverture -->
                 {% if course.cover_image %}
                 <img src="{{ course.cover_image.url }}" alt="{{ course.title }}"
-                    style="width: 100%; height: 210px; object-fit: cover;">
+                    style="width: 100%; height: 210px; object-fit: cover;" onerror="this.remove()">
                 {% endif %}
 
                 <div class="pricing-header">
@@ -407,8 +431,9 @@
                     <div class="border-top pt-3">
                         <div class="fw-bold small text-muted mb-3 text-uppercase">Cette formation inclut :</div>
                         <ul class="list-unstyled small text-secondary mb-0">
-                            <li class="mb-2"><i class="fas fa-video text-success me-2"></i>{{ total_lessons }} leçons
-                                complètes</li>
+                            {% if total_lessons %}
+                            <li class="mb-2"><i class="fas fa-video text-success me-2"></i>{{ total_lessons }} leçon{{ total_lessons|pluralize }} complète{{ total_lessons|pluralize }}</li>
+                            {% endif %}
                             <li class="mb-2"><i class="fas fa-infinity text-success me-2"></i>Accès à vie 24h/24</li>
                             <li class="mb-2"><i class="fas fa-mobile-alt text-success me-2"></i>Compatible smartphone &
                                 PC</li>

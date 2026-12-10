@@ -239,16 +239,18 @@ rituels sacrés guidés par nos experts.{% endblock %}
             <div class="course-card">
                 <div class="course-cover-wrapper">
                     {% if course.cover_image %}
-                    <img src="{{ course.cover_image.url }}" alt="{{ course.title }}" class="course-cover-img">
-                    {% else %}
-                    <div class="w-100 h-100 d-flex align-items-center justify-content-center bg-light">
+                    <img src="{{ course.cover_image.url }}" alt="{{ course.title }}" class="course-cover-img"
+                        onerror="this.nextElementSibling.classList.remove('d-none'); this.remove()">
+                    {% endif %}
+                    <div class="w-100 h-100 d-flex align-items-center justify-content-center bg-light {% if course.cover_image %}d-none{% endif %}">
                         <i class="fas fa-graduation-cap fa-4x" style="color: var(--venus-vert); opacity: 0.3;"></i>
                     </div>
-                    {% endif %}
 
+                    {% if course.level %}
                     <span class="badge-level">
                         <i class="fas fa-signal me-1"></i> {{ course.get_level_display }}
                     </span>
+                    {% endif %}
 
                     {% if course.is_free or course.price == 0 %}
                     <span class="badge-price free">Gratuit</span>
@@ -258,14 +260,18 @@ rituels sacrés guidés par nos experts.{% endblock %}
                 </div>
 
                 <div class="card-body p-4 d-flex flex-column flex-grow-1">
+                    {% if course.category or course.estimated_duration_hours %}
                     <div class="d-flex align-items-center justify-content-between mb-2">
-                        <span class="badge bg-light text-success fw-bold small">
-                            {{ course.category.name|default:"Général" }}
-                        </span>
-                        <span class="text-muted small">
+                        {% if course.category %}
+                        <span class="badge bg-light text-success fw-bold small">{{ course.category.name }}</span>
+                        {% endif %}
+                        {% if course.estimated_duration_hours %}
+                        <span class="text-muted small ms-auto">
                             <i class="far fa-clock me-1"></i> {{ course.estimated_duration_hours }}h
                         </span>
+                        {% endif %}
                     </div>
+                    {% endif %}
 
                     <h4 class="fw-bold mb-2 text-dark"
                         style="font-family: 'Playfair Display', serif; font-size: 1.25rem;">
@@ -274,16 +280,21 @@ rituels sacrés guidés par nos experts.{% endblock %}
                         </a>
                     </h4>
 
+                    {% if course.short_description or course.description %}
                     <p class="text-muted small mb-3 flex-grow-1">
                         {{ course.short_description|default:course.description|truncatewords:20 }}
                     </p>
+                    {% endif %}
 
                     <div class="d-flex align-items-center justify-content-between pt-3 border-top mt-auto">
+                        {% with lessons_count=course.total_lessons_count %}
+                        {% if lessons_count %}
                         <div class="small text-muted">
-                            <i class="fas fa-play-circle text-success me-1"></i> {{ course.total_lessons_count }}
-                            leçon{{ course.total_lessons_count|pluralize }}
+                            <i class="fas fa-play-circle text-success me-1"></i> {{ lessons_count }} leçon{{ lessons_count|pluralize }}
                         </div>
-                        <a href="{{ course.get_absolute_url }}" class="btn btn-sm btn-venus-action">
+                        {% endif %}
+                        {% endwith %}
+                        <a href="{{ course.get_absolute_url }}" class="btn btn-sm btn-venus-action ms-auto">
                             Découvrir <i class="fas fa-arrow-right ms-1"></i>
                         </a>
                     </div>
